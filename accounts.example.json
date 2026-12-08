@@ -1,0 +1,46 @@
+{
+  "sites": {
+    "888win": {
+      "label": "Familia 888 (com envelopes)",
+      "url": "https://www.888win14.vip/",
+      "users": [
+        { "username": "SEU_USUARIO_1", "password": "SUA_SENHA" },
+        { "username": "SEU_USUARIO_2", "password": "SUA_SENHA" },
+        { "username": "SEU_USUARIO_3", "password": "SUA_SENHA" },
+        { "username": "SEU_USUARIO_4", "password": "SUA_SENHA" }
+      ]
+    },
+    "30win": {
+      "label": "30win (azurefd.net)",
+      "url": "https://ttmc519361-fpdhcccuh9e2bafw.a01.azurefd.net/",
+      "users": [
+        { "username": "SEU_USUARIO_1", "password": "SUA_SENHA" },
+        { "username": "SEU_USUARIO_2", "password": "SUA_SENHA" }
+      ]
+    },
+    "99jogo": {
+      "label": "99Jogo",
+      "url": "https://www.99jogo44.com/",
+      "users": [
+        { "username": "SEU_USUARIO_1", "password": "SUA_SENHA" },
+        { "username": "SEU_USUARIO_2", "password": "SUA_SENHA" }
+      ]
+    },
+    "888jogo": {
+      "label": "888Jogo (azurefd.net)",
+      "url": "https://b169868226-hvcucae9a5f8eagb.a02.azurefd.net/",
+      "users": [
+        { "username": "seu.email1@example.com", "password": "SUA_SENHA" },
+        { "username": "seu.email2@example.com", "password": "SUA_SENHA" },
+        { "username": "seu.email3@example.com", "password": "SUA_SENHA" }
+      ]
+    },
+    "blbet": {
+      "label": "BLBET",
+      "url": "https://blbet5.win/",
+      "users": [
+        { "username": "SEU_USUARIO_1", "password": "SUA_SENHA" }
+      ]
+    }
+  }
+}

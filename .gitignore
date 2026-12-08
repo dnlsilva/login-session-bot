@@ -1,0 +1,11 @@
+# dependências
+node_modules/
+
+# credenciais reais (versionar apenas o template accounts.example.json)
+accounts.json
+
+# sessões salvas (contêm token JWT + dados pessoais — NUNCA versionar)
+sessions/
+
+# sistema
+.DS_Store

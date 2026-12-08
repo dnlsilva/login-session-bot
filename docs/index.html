@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Automação de Login + Sessão (Playwright) — Playbook para Agentes de IA</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg-soft: #161b22;
+    --bg-softer: #1c2129;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-muted: #8b949e;
+    --accent: #58a6ff;
+    --accent2: #79c0ff;
+    --green: #3fb950;
+    --amber: #d29922;
+    --red: #f85149;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    line-height: 1.65;
+    font-size: 16px;
+  }
+  a { color: var(--accent2); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px 80px; }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    background: rgba(13,17,23,.85);
+    position: sticky; top: 0; z-index: 10; backdrop-filter: blur(6px);
+  }
+  .nav { max-width: 960px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+  .nav a { color: var(--text-muted); font-size: 14px; }
+  .nav a:hover { color: var(--text); }
+  .brand { font-weight: 700; color: var(--text); font-size: 15px; margin-right: 8px; }
+
+  h1 { font-size: 34px; line-height: 1.2; margin: 40px 0 8px; }
+  h2 { font-size: 24px; margin: 48px 0 12px; padding-top: 8px; border-top: 1px solid var(--border); }
+  h3 { font-size: 18px; margin: 28px 0 8px; }
+  p { color: var(--text); }
+  .lead { color: var(--text-muted); font-size: 18px; }
+  .muted { color: var(--text-muted); }
+
+  code { font-family: var(--mono); font-size: 13px; background: var(--bg-softer); padding: 2px 5px; border-radius: 5px; }
+  code.hl { background: rgba(88,166,255,.14); }
+
+  pre {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 18px;
+    overflow-x: auto;
+    position: relative;
+  }
+  pre code { background: none; padding: 0; font-size: 13px; line-height: 1.55; }
+  .codeblock { margin: 14px 0; }
+  .copy {
+    position: absolute; top: 10px; right: 10px;
+    font-size: 12px; color: var(--text-muted); background: var(--bg-softer);
+    border: 1px solid var(--border); border-radius: 6px; padding: 3px 10px;
+    cursor: pointer; font-family: inherit;
+  }
+  .copy:hover { color: var(--text); }
+
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 14px; }
+  th, td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; vertical-align: top; }
+  th { background: var(--bg-soft); font-weight: 600; }
+  tr:nth-child(even) td { background: rgba(255,255,255,.02); }
+
+  .callout { border-left: 3px solid var(--accent); background: rgba(88,166,255,.08); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+  .callout.warn { border-color: var(--amber); background: rgba(210,153,34,.08); }
+  .callout.danger { border-color: var(--red); background: rgba(248,81,73,.08); }
+  .callout.ok { border-color: var(--green); background: rgba(63,185,80,.08); }
+  .callout b { display: block; margin-bottom: 2px; }
+
+  .badge { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; margin-right: 6px; }
+  .b-ok { background: rgba(63,185,80,.18); color: var(--green); }
+  .b-warn { background: rgba(210,153,34,.18); color: var(--amber); }
+
+  .steps { counter-reset: step; list-style: none; padding-left: 0; }
+  .steps li { position: relative; padding-left: 40px; margin: 14px 0; }
+  .steps li::before {
+    counter-increment: step; content: counter(step);
+    position: absolute; left: 0; top: 2px;
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--accent); color: #0d1117; font-weight: 700; font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .kbd { font-family: var(--mono); font-size: 12px; background: var(--bg-softer); border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px; padding: 1px 7px; }
+
+  footer { border-top: 1px solid var(--border); margin-top: 60px; padding: 24px 24px 40px; color: var(--text-muted); font-size: 13px; }
+
+  @media (max-width: 640px) { h1 { font-size: 27px; } pre { font-size: 12px; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="nav">
+    <span class="brand">🤖 login-session-bot</span>
+    <a href="#visao">Visão geral</a>
+    <a href="#descoberta">Como o login funciona</a>
+    <a href="#receita">Receita (passo a passo)</a>
+    <a href="#codigo">Código de referência</a>
+    <a href="#sessao">Sessão (storageState)</a>
+    <a href="#gotchas">Pegadinhas</a>
+    <a href="#publicar">Publicar no Pages</a>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <h1>Automação de Login + Sessão com Playwright</h1>
+  <p class="lead">Um playbook autocontido para <b>qualquer modelo/agente de IA</b> reproduzir o fluxo de
+  <i>logar → salvar sessão → reabrir logado</i> em sites de cassino white-label.</p>
+
+  <div class="callout ok">
+    <b>Resultado validado em produção</b>
+    5 sites · 12 contas · 11 logins com sucesso e sessão restaurada corretamente.
+    1 conta foi recusada pelo próprio site com <code>Conta anormal</code> (bloqueio no servidor, não do script).
+  </div>
+
+  <!-- ===================== VISÃO GERAL ===================== -->
+  <h2 id="visao">1 · Visão geral</h2>
+  <p>O objetivo é simples:</p>
+  <ol>
+    <li>Abrir o site em um navegador <b>headless</b> (sem janela).</li>
+    <li>Fazer login com usuário + senha.</li>
+    <li><b>Salvar a sessão</b> (cookies + localStorage) em um arquivo por usuário.</li>
+    <li>No futuro, <b>recarregar a sessão salva</b> e abrir o site <b>já logado</b>, sem digitar nada.</li>
+  </ol>
+  <p>Usamos <b>Playwright</b> (melhor que Puppeteer aqui) porque tem suporte nativo a
+  <code>storageState()</code>, que salva e restaura <b>cookies + localStorage</b> de uma vez — exatamente o que
+  guarda a identidade de login nesses sites.</p>
+
+  <h2 id="descoberta">2 · O que foi descoberto sobre o login</h2>
+
+  <h3>2.1 · Os 5 sites são a MESMA plataforma</h3>
+  <p>Todos usam o mesmo motor de "lobby" (white-label). O que muda é o domínio, a skin e o backend. Isso significa
+  que <b>um único fluxo de login atende a todos</b>.</p>
+
+  <table>
+    <thead><tr><th>Site (label)</th><th>URL</th><th>Identificador de login</th></tr></thead>
+    <tbody>
+      <tr><td>Familia 888</td><td><code>https://www.888win14.vip/</code></td><td>username (ex.: <code>SEU_USUARIO</code>)</td></tr>
+      <tr><td>30win</td><td><code>https://ttmc519361-fpdhcccuh9e2bafw.a01.azurefd.net/</code></td><td>username</td></tr>
+      <tr><td>99Jogo</td><td><code>https://www.99jogo44.com/</code></td><td>username</td></tr>
+      <tr><td>888Jogo</td><td><code>https://b169868226-hvcucae9a5f8eagb.a02.azurefd.net/</code></td><td>e-mail</td></tr>
+      <tr><td>BLBET</td><td><code>https://blbet5.win/</code></td><td>username</td></tr>
+    </tbody>
+  </table>
+
+  <h3>2.2 · Fluxo do login (o que a página faz)</h3>
+  <ul>
+    <li>Ao abrir a raiz (<code>GET /</code>), a SPA redireciona para <code>/home/register</code> (aba de <b>Registro</b> ativa).</li>
+    <li>Existe um <b>tab-switcher</b> com duas abas: <code>Registro</code> e <code>Login</code>.</li>
+    <li>Clicar na aba <b>Login</b> troca a rota para <code>/home/login</code> e revela o formulário com o botão
+        <code class="hl">#insideLoginSubmitClick</code>.</li>
+    <li>O submit dispara <code class="hl">POST /hall/api/member/login</code> no backend
+        (domínio <code>*.azurefd.net</code> ou o próprio host).</li>
+    <li>Em caso de sucesso, a resposta traz um token (JWT) e a página grava a sessão no <b>localStorage</b>
+        e espelha em <b>cookie</b>. Sem captcha no fluxo normal.</li>
+  </ul>
+
+  <h3>2.3 · Seletores e endpoints importantes</h3>
+  <table>
+    <thead><tr><th>O quê</th><th>Seletor / valor</th></tr></thead>
+    <tbody>
+      <tr><td>Aba "Login"</td><td><code>.ui-tab--line</code> com texto <code>Login</code></td></tr>
+      <tr><td>Botão de submit</td><td><code class="hl">#insideLoginSubmitClick</code></td></tr>
+      <tr><td>Botão de registro</td><td><code>#insideRegisterSubmitClick</code></td></tr>
+      <tr><td>Campo conta</td><td><code>input[placeholder*="Celular"], input[placeholder*="Conta"], input[placeholder*="E-mail"]</code></td></tr>
+      <tr><td>Campo senha</td><td><code>input[placeholder*="senha" i]</code></td></tr>
+      <tr><td>Endpoint de login</td><td><code>POST /hall/api/member/login</code></td></tr>
+      <tr><td>Chave da sessão (localStorage)</td><td><code class="hl">web__lobby__persisted__user</code></td></tr>
+      <tr><td>Chave do dispositivo (localStorage)</td><td><code>web__lobby__persisted__device</code></td></tr>
+    </tbody>
+  </table>
+
+  <!-- ===================== RECEITA ===================== -->
+  <h2 id="receita">3 · Receita (passo a passo para o agente)</h2>
+  <p>Esta é a sequência exata que um agente deve executar para logar e salvar a sessão:</p>
+
+  <ol class="steps">
+    <li><b>Instalar dependências</b><br>
+        <code>npm install playwright</code> e <code>npx playwright install chromium</code>.</li>
+    <li><b>Abrir a raiz</b> do site com um contexto limpo (headless, UA de Chrome real, <code>locale: pt-BR</code>).</li>
+    <li><b>Esperar a SPA carregar</b> (~3–5s) e localizar a aba
+        <code>.ui-tab--line</code> com texto <code>Login</code>.</li>
+    <li><b>Clicar na aba Login</b> (usar <code>click({ force: true })</code> — veja pegadinha 5.1).</li>
+    <li><b>Esperar</b> <code>#insideLoginSubmitClick</code> existir no DOM.</li>
+    <li><b>Preencher</b> conta e senha usando <code>.last()</code> (veja pegadinha 5.2).</li>
+    <li><b>Submeter</b>: <code>click({ force: true })</code> no botão (ou <code>press("Enter")</code> na senha).</li>
+    <li><b>Poll de sucesso</b>: checar o marcador <code>web__lobby__persisted__user</code> até conter token.</li>
+    <li><b>Salvar</b>: <code>context.storageState({ path })</code>.</li>
+    <li><b>Restaurar</b>: criar novo contexto com <code>storageState</code> e navegar — já entra logado.</li>
+  </ol>
+
+  <h2 id="codigo">4 · Código de referência mínimo e completo</h2>
+  <p>Este script faz login, salva a sessão e reabre logado. É o suficiente para validar o fluxo em qualquer site da
+  lista (troque apenas <code>SITE_URL</code> e <code>USER</code>).</p>
+
+<div class="codeblock">
+<pre><button class="copy">copiar</button><code id="ref-code">// requisitos: npm i playwright && npx playwright install chromium
+const { chromium } = require('playwright');
+
+const SITE_URL = 'https://www.888win14.vip/'; // mesma plataforma para os 5 sites
+const USER = { username: 'SEU_USUARIO', password: 'SUA_SENHA' };
+
+const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// marcador de "logado" -> token presente e platformId não é "guest"
+async function isLoggedIn(page) {
+  return page.evaluate(() => {
+    const raw = localStorage.getItem('web__lobby__persisted__user');
+    try {
+      const ui = raw ? JSON.parse(raw).userInfos : null;
+      return !!(ui && (ui.jwt_token || ui.session_key) && !/guest/i.test(String(ui.platfromid || '')));
+    } catch { return false; }
+  });
+}
+
+async function newContext(browser, storageState) {
+  const ctx = await browser.newContext({
+    viewport: { width: 1280, height: 900 },
+    userAgent: UA,
+    locale: 'pt-BR',
+    storageState,
+  });
+  // esconde a flag de automação do headless
+  await ctx.addInitScript(() => {
+    Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
+  });
+  return ctx;
+}
+
+async function login(browser) {
+  const ctx = await newContext(browser);
+  const page = await ctx.newPage();
+  await page.goto(SITE_URL, { waitUntil: 'domcontentloaded' });
+  await sleep(4000);
+
+  // troca para a aba Login
+  await page.locator('.ui-tab--line', { hasText: /Login/ }).first().click({ force: true });
+  await page.locator('#insideLoginSubmitClick').waitFor({ state: 'attached', timeout: 30000 });
+  await sleep(1500);
+
+  // campos do login (o form de login fica DEPOIS do de registro no DOM)
+  await page.locator('input[placeholder*="Celular"], input[placeholder*="Conta"], input[placeholder*="E-mail"]')
+    .last().fill(USER.username);
+  await page.locator('input[placeholder*="senha" i]').last().fill(USER.password);
+
+  await page.locator('#insideLoginSubmitClick').click({ force: true });
+
+  for (let i = 0; i &lt; 12; i++) { if (await isLoggedIn(page)) break; await sleep(1500); }
+  if (!(await isLoggedIn(page))) throw new Error('login falhou (senha incorreta, captcha ou conta bloqueada)');
+
+  await ctx.storageState({ path: 'session.json' }); // salva cookies + localStorage
+  await ctx.close();
+  console.log('OK: sessão salva em session.json');
+}
+
+async function open(browser) {
+  const ctx = await newContext(browser, 'session.json');
+  const page = await ctx.newPage();
+  await page.goto(SITE_URL, { waitUntil: 'domcontentloaded' });
+  for (let i = 0; i &lt; 10; i++) { if (await isLoggedIn(page)) break; await sleep(1500); }
+  console.log(await isLoggedIn(page) ? 'OK: já entrou LOGADO' : 'ERRO: não logou');
+  await ctx.close();
+}
+
+(async () => {
+  const browser = await chromium.launch({
+    headless: true,
+    args: ['--no-sandbox', '--disable-blink-features=AutomationControlled'],
+  });
+  await login(browser); // 1º: entra e salva session.json
+  await open(browser);  // 2º: reabre já logado usando a sessão salva
+  await browser.close();
+})();</code></pre>
+</div>
+
+  <h3>4.2 · Config de contas (estrutura recomendada)</h3>
+<div class="codeblock">
+<pre><button class="copy">copiar</button><code id="cfg-code">{
+  "sites": {
+    "888win": {
+      "label": "Familia 888",
+      "url": "https://www.888win14.vip/",
+      "users": [
+        { "username": "seu_usuario", "password": "SUA_SENHA" }
+      ]
+    },
+    "888jogo": {
+      "label": "888Jogo",
+      "url": "https://b169868226-hvcucae9a5f8eagb.a02.azurefd.net/",
+      "users": [
+        { "username": "seu.email@example.com", "password": "SUA_SENHA" }
+      ]
+    }
+  }
+}</code></pre>
+</div>
+
+  <h3>4.3 · Comandos do repositório (CLI completo)</h3>
+  <p>O repositório entregue tem um CLI mais completo em <code>bot.js</code>:</p>
+<div class="codeblock">
+<pre><button class="copy">copiar</button><code id="cli-code">node bot.js list                        # lista sites/usuários e sessões salvas
+node bot.js login &lt;usuario&gt;              # loga 1 usuário e salva sessão
+node bot.js login --site 888win          # loga todos os usuários de um site
+node bot.js login --all                  # loga todos de todos os sites
+node bot.js open &lt;usuario&gt;               # reabre o site JÁ LOGADO + screenshot
+node bot.js open --all                   # verifica todas as sessões salvas
+
+# opções: --headed (janela visível)  --tiny (viewport pequeno)</code></pre>
+</div>
+
+  <!-- ===================== SESSÃO ===================== -->
+  <h2 id="sessao">5 · Como a sessão é armazenada</h2>
+  <p>Depois do login, o frontend guarda no <b>localStorage</b> (e espelha em cookie):</p>
+  <ul>
+    <li><code class="hl">web__lobby__persisted__user</code> → <code>{ userInfos: { jwt_token, session_key, userkey, ... } }</code></li>
+    <li><code>web__lobby__persisted__device</code> → <code>{ uuid }</code></li>
+  </ul>
+  <p>O token JWT tem expiração longa (anos), então a sessão salva continua válida por bastante tempo.
+  O Playwright grava tudo com:</p>
+  <pre><code>await context.storageState({ path: 'session.json' });</code></pre>
+  <p>E restaura passando o mesmo arquivo em um contexto novo. Nada de reimplementar cookies manualmente.</p>
+
+  <h3>5.1 · Como detectar "logado" (marcador canônico)</h3>
+  <table>
+    <thead><tr><th>Estado</th><th><code>account_type</code></th><th><code>platfromid</code></th><th>Token?</th></tr></thead>
+    <tbody>
+      <tr><td>Visitante / guest</td><td>1</td><td><code>web_lobby_guest_account</code></td><td>não</td></tr>
+      <tr><td><b>Logado</b></td><td>2</td><td>username real (ou e-mail mascarado)</td><td>sim (jwt/session_key)</td></tr>
+    </tbody>
+  </table>
+  <p>Regra: <code>jwt_token || session_key</code> presente <b>E</b> <code>platfromid</code> não contém "guest".</p>
+
+  <!-- ===================== PEGADINHAS ===================== -->
+  <h2 id="gotchas">6 · Pegadinhas e anti-bot (importante)</h2>
+
+  <div class="callout warn"><b>6.1 · O clique normal às vezes não funciona</b>
+    A SPA tem animações que deixam o elemento "instável" para o Playwright e o <code>click()</code> padrão expira.
+    Use <code>click({ force: true })</code> (dispensa as checagens de actionability).</div>
+
+  <div class="callout warn"><b>6.2 · Formulário de registro e login coexistem no DOM</b>
+    Depois de trocar para a aba Login, os inputs de <b>Registro</b> continuam no DOM (não ficam
+    <code>display:none</code>). Como os placeholders são idênticos, usar <code>.first()</code>/<code>nth(0)</code> pega
+    o campo errado. <b>Use <code>.last()</code></b> — o formulário de login é renderizado depois.</div>
+
+  <div class="callout warn"><b>6.3 · Rota /home/login varia entre domínios</b>
+    Em alguns domínios <code>/home/login</code> redireciona de volta para <code>/home/register</code>.
+    O caminho universal é sempre <b>abrir a raiz e clicar na aba Login</b>.</div>
+
+  <div class="callout warn"><b>6.4 · Anti-bot: fingerprintJS + GeeTest</b>
+    Os sites usam fingerprint de dispositivo e captcha GeeTest sob demanda. Logins repetidos em rajada do mesmo IP
+    podem disparar captcha. <b>Adicione um pequeno delay entre contas</b> (1–3s) e esconda
+    <code>navigator.webdriver</code> (já feito no script).</div>
+
+  <div class="callout danger"><b>6.5 · "Conta anormal" NÃO é problema do script</b>
+    Se o servidor responder <code>{"errorCode":41001010, "msg":"Conta anormal..."}</code>, a <b>conta está bloqueada
+    no servidor</b> (ex.: erro <code>41001010</code>/"Conta anormal"). Nenhuma automação resolve isso — só o suporte do
+    site. As demais contas logam normalmente com a mesma senha.</div>
+
+  <div class="callout"><b>6.6 · Perfil similar = reuso automático</b>
+    Ao adicionar um site novo que use o mesmo "lobby" white-label, o mesmo seletor
+    <code>#insideLoginSubmitClick</code> e o mesmo marcador <code>web__lobby__persisted__user</code> funcionam sem
+    alterar o fluxo.</div>
+
+  <!-- ===================== PUBLICAR ===================== -->
+  <h2 id="publicar">7 · Publicar no GitHub Pages</h2>
+  <ol>
+    <li>Crie um repositório (ex.: <code>login-session-bot</code>) e envie este projeto
+        (<code>bot.js</code>, <code>accounts.json</code>, <code>README.md</code> e a pasta <code>docs/</code>).</li>
+    <li>No GitHub: <b>Settings → Pages → Source: “Deploy from a branch” → branch <code>main</code> → pasta
+        <code>/docs</code></b>.</li>
+    <li>Em ~1 min o site fica em <code>https://&lt;seu-usuario&gt;.github.io/login-session-bot/</code>.</li>
+  </ol>
+  <div class="codeblock">
+  <pre><button class="copy">copiar</button><code>git init
+git add .
+git commit -m "login-session bot + docs"
+git branch -M main
+git remote add origin https://github.com/SEU_USUARIO/login-session-bot.git
+git push -u origin main</code></pre>
+  </div>
+  <p class="muted">Para visualizar localmente antes de publicar:
+  <code>cd docs && python3 -m http.server 8000</code> → <code>http://localhost:8000</code>.</p>
+
+  <h3>7.1 · Como "passar para outro modelo de IA"</h3>
+  <p>Basta fornecer ao outro agente: (1) esta página, (2) a estrutura de `accounts.json`
+  (o repositório traz o template <code>accounts.example.json</code>) e (3) o snippet da
+  <b>seção 4</b>. O agente só precisa trocar <code>SITE_URL</code> e <code>USER</code> pela conta desejada.</p>
+
+</div>
+
+<footer>
+  <div class="wrap" style="padding:0 24px;">
+    Automação de login + sessão com Playwright · validação do fluxo login →
+    storageState → reabertura logada · para uso dos próprios agentes/contas gerenciadas.
+  </div>
+</footer>
+
+<script>
+  // botões "copiar"
+  document.querySelectorAll('.copy').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const code = btn.parentElement.querySelector('code').innerText;
+      navigator.clipboard.writeText(code).then(() => {
+        const old = btn.innerText; btn.innerText = 'copiado ✓';
+        setTimeout(() => (btn.innerText = old), 1200);
+      });
+    });
+  });
+</script>
+</body>
+</html>
